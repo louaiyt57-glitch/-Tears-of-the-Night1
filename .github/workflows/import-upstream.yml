@@ -1,0 +1,48 @@
+name: Import upstream game source
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/import-upstream.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out destination repository
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Download upstream source
+        run: |
+          git clone --depth 1 https://github.com/KirinToru/witchs-trial.git /tmp/witchs-trial
+
+      - name: Copy source files
+        run: |
+          mkdir -p docs
+          cp /tmp/witchs-trial/README.md docs/UPSTREAM_README.md
+          rsync -a --exclude='.git' --exclude='README.md' --exclude='LICENSE' /tmp/witchs-trial/ ./
+          cat > UPSTREAM_SOURCE.txt <<'EOF'
+          Upstream: https://github.com/KirinToru/witchs-trial
+          Imported automatically for Tears of the Night.
+          Upstream license: GNU GPL-3.0. Preserve upstream notices and attribution.
+          EOF
+
+      - name: Commit imported source to main
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "No source changes to commit."
+          else
+            git commit -m "Import Witch's Trial source into Tears of the Night"
+            git push origin HEAD:main
+          fi
