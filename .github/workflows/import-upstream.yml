@@ -46,3 +46,5 @@ jobs:
             git commit -m "Import Witch's Trial source into Tears of the Night"
             git push origin HEAD:main
           fi
+
+# Trigger source import check.
